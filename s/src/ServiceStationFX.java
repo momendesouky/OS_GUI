@@ -1,5 +1,7 @@
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -8,6 +10,7 @@ import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import java.util.*;
 import java.util.concurrent.*;
+import javafx.scene.image.Image;
 
 public class ServiceStationFX extends Application {
 
@@ -18,6 +21,7 @@ public class ServiceStationFX extends Application {
     private ExecutorService carExecutor;
     private Label[] pumpLabels;
     private Label totalCarsLabel;
+    private ProgressBar progressBar;
     public int totalCars;
     public int servedCars = 0;
     private boolean running = false;
@@ -26,9 +30,17 @@ public class ServiceStationFX extends Application {
 
     @Override
     public void start(Stage stage) {
-        Label title = new Label("🚗 Service Station Simulator");
-        title.setFont(Font.font("Arial", 28));
-        title.setTextFill(Color.DARKBLUE);
+      //  stage.getIcons().add(new Image("s/src/images/sc.jpg"));
+
+        Label title = new Label("Car Wash Simulation");
+        title.setFont(Font.font("Arial Black", 30));
+        title.setTextFill(Color.WHITE);
+
+        StackPane titleBar = new StackPane(title);
+        titleBar.setPadding(new Insets(15));
+        titleBar.setStyle("-fx-background-color: linear-gradient(to right, #004e92, #000428); "
+                + "-fx-background-radius: 10; -fx-effect: dropshadow(gaussian, black, 10, 0, 0, 3);");
+
         TextField queueSizeField = new TextField();
         queueSizeField.setPromptText("Queue Size");
         TextField pumpCountField = new TextField();
@@ -36,45 +48,76 @@ public class ServiceStationFX extends Application {
         TextField totalCarsField = new TextField();
         totalCarsField.setPromptText("Total Cars");
 
-        startBtn = new Button("Start Simulation");
-        startBtn.setStyle("-fx-background-color: darkgreen; -fx-text-fill: white; -fx-font-size: 14px;");
+        queueSizeField.setPrefWidth(100);
+        pumpCountField.setPrefWidth(100);
+        totalCarsField.setPrefWidth(100);
 
-        stopBtn = new Button("Stop");
-        stopBtn.setStyle("-fx-background-color: darkred; -fx-text-fill: white; -fx-font-size: 14px;");
+        startBtn = new Button("▶ Start");
+        startBtn.setStyle("-fx-background-color: #28a745; -fx-text-fill: white; -fx-font-weight: bold; "
+                + "-fx-background-radius: 8; -fx-padding: 8 16;");
+        stopBtn = new Button("⏹ Stop");
+        stopBtn.setStyle("-fx-background-color: #dc3545; -fx-text-fill: white; -fx-font-weight: bold; "
+                + "-fx-background-radius: 8; -fx-padding: 8 16;");
         stopBtn.setDisable(true);
+
         HBox controls = new HBox(15, queueSizeField, pumpCountField, totalCarsField, startBtn, stopBtn);
-        controls.setStyle("-fx-alignment: center; -fx-padding: 10;");
+        controls.setAlignment(Pos.CENTER);
+        controls.setPadding(new Insets(15));
+        controls.setStyle("-fx-background-color: #f0f0f0; -fx-background-radius: 10;");
+
         queueBox = new VBox(10);
-        queueBox.setStyle("-fx-border-color: gray; -fx-border-width: 2; -fx-padding: 10; "
-                + "-fx-alignment: center; -fx-background-color: white;");
+        queueBox.setAlignment(Pos.CENTER);
+        queueBox.setPadding(new Insets(10));
+        queueBox.setStyle("-fx-background-color: white; -fx-border-color: #2196f3; -fx-border-radius: 10; "
+                + "-fx-background-radius: 10; -fx-border-width: 2;");
         queueBox.setPrefHeight(150);
-        queueBox.setPrefWidth(400);
+
         Label queueLabel = new Label("🚙 Car Queue");
-        queueLabel.setFont(Font.font(18));
-        VBox queueContainer = new VBox(5, queueLabel, queueBox);
-        queueContainer.setStyle("-fx-alignment: center;");
-        pumpsBox = new HBox(15);
-        pumpsBox.setStyle("-fx-border-color: gray; -fx-border-width: 2; -fx-padding: 10; -fx-alignment: center; "
-                + "-fx-background-color: white;");
+        queueLabel.setFont(Font.font("Verdana", 18));
+        VBox queueContainer = new VBox(10, queueLabel, queueBox);
+        queueContainer.setAlignment(Pos.CENTER);
+
+        pumpsBox = new HBox(20);
+        pumpsBox.setAlignment(Pos.CENTER);
+        pumpsBox.setPadding(new Insets(10));
+        pumpsBox.setStyle("-fx-background-color: white; -fx-border-color: #2196f3; -fx-border-radius: 10; "
+                + "-fx-background-radius: 10; -fx-border-width: 2;");
+
         Label pumpsLabel = new Label("⛽ Pumps");
-        pumpsLabel.setFont(Font.font(18));
-        VBox pumpsContainer = new VBox(5, pumpsLabel, pumpsBox);
-        pumpsContainer.setStyle("-fx-alignment: center;");
+        pumpsLabel.setFont(Font.font("Verdana", 18));
+        VBox pumpsContainer = new VBox(10, pumpsLabel, pumpsBox);
+        pumpsContainer.setAlignment(Pos.CENTER);
+
         totalCarsLabel = new Label("Total Cars Served: 0 / 0");
         totalCarsLabel.setFont(Font.font("Arial", 18));
-        totalCarsLabel.setTextFill(Color.DARKRED);
+        totalCarsLabel.setTextFill(Color.DARKBLUE);
+
+        progressBar = new ProgressBar(0);
+        progressBar.setPrefWidth(400);
+        progressBar.setStyle("-fx-accent: #00b300;");
+
+        VBox statsBox = new VBox(5, totalCarsLabel, progressBar);
+        statsBox.setAlignment(Pos.CENTER);
+
         logArea = new TextArea();
         logArea.setEditable(false);
         logArea.setPrefHeight(180);
-        logArea.setStyle("-fx-font-family: Consolas; -fx-font-size: 13;");
+        logArea.setStyle("-fx-font-family: Consolas; -fx-font-size: 13; -fx-control-inner-background: #1e1e1e; "
+                + "-fx-text-fill: #00ff00; -fx-background-radius: 10;");
 
-        VBox root = new VBox(20, title, controls, totalCarsLabel, pumpsContainer, queueContainer, logArea);
-        root.setStyle("-fx-padding: 20; -fx-background-color: lightgray;");
+        TitledPane logPane = new TitledPane("Event Log", logArea);
+        logPane.setExpanded(true);
+        logPane.setFont(Font.font("Verdana", 16));
 
-        Scene scene = new Scene(root, 740, 520);
+        VBox root = new VBox(20, titleBar, controls, statsBox, pumpsContainer, queueContainer, logPane);
+        root.setStyle("-fx-padding: 20; -fx-background-color: linear-gradient(to bottom, #f0f2f5, #2196f3);");
+        root.setAlignment(Pos.TOP_CENTER);
+
+        Scene scene = new Scene(root, 800, 650);
         stage.setScene(scene);
-        stage.setTitle("Service Station FX");
+        stage.setTitle("Car Wash Simulation");
         stage.show();
+
         startBtn.setOnAction(e -> {
             if (running) return;
             try {
@@ -85,7 +128,7 @@ public class ServiceStationFX extends Application {
                 stopBtn.setDisable(false);
                 running = true;
             } catch (Exception ex) {
-                showError("Please enter valid numbers for all fields!");
+                showError("⚠ Please enter valid numbers for all fields!");
             }
         });
 
@@ -98,13 +141,15 @@ public class ServiceStationFX extends Application {
         logArea.clear();
         servedCars = 0;
         totalCarsLabel.setText("Total Cars Served: 0 / " + totalCars);
+        progressBar.setProgress(0);
 
         pumpLabels = new Label[pumpCount];
         for (int i = 0; i < pumpCount; i++) {
             Label pumpLabel = new Label("Pump " + (i + 1) + " 🟢 Free");
             pumpLabel.setFont(Font.font("Arial", 16));
             pumpLabel.setTextFill(Color.GREEN);
-            pumpLabel.setStyle("-fx-border-color: black; -fx-padding: 8; -fx-background-color: white;");
+            pumpLabel.setStyle("-fx-border-color: gray; -fx-background-color: white; -fx-border-radius: 8; "
+                    + "-fx-background-radius: 8; -fx-padding: 8 16; -fx-effect: dropshadow(gaussian, lightgray, 4, 0, 0, 2);");
             pumpLabels[i] = pumpLabel;
             pumpsBox.getChildren().add(pumpLabel);
         }
@@ -149,8 +194,8 @@ public class ServiceStationFX extends Application {
                 Label carLabel = new Label("🚗 Car " + c.getNo());
                 carLabel.setFont(Font.font("Arial", 16));
                 carLabel.setTextFill(Color.DARKBLUE);
-                carLabel.setStyle("-fx-background-color: white; -fx-padding: 6 15; "
-                        + "-fx-border-color: darkblue; -fx-border-radius: 10; "
+                carLabel.setStyle("-fx-background-color: #e3f2fd; -fx-padding: 6 15; "
+                        + "-fx-border-color: #2196f3; -fx-border-radius: 10; "
                         + "-fx-background-radius: 10; -fx-font-weight: bold;");
                 queueBox.getChildren().add(carLabel);
             }
@@ -174,7 +219,10 @@ public class ServiceStationFX extends Application {
     public synchronized int incrementAndGetServed() {
         servedCars++;
         int s = servedCars;
-        Platform.runLater(() -> totalCarsLabel.setText("Total Cars Served: " + s + " / " + totalCars));
+        Platform.runLater(() -> {
+            totalCarsLabel.setText("Total Cars Served: " + s + " / " + totalCars);
+            progressBar.setProgress((double) s / totalCars);
+        });
         if (s >= totalCars) {
             log("🏁 All cars have been served. Simulation ended.");
             stopSimulation();
@@ -184,6 +232,7 @@ public class ServiceStationFX extends Application {
 
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        alert.setHeaderText("Input Error");
         alert.showAndWait();
     }
 
@@ -191,6 +240,7 @@ public class ServiceStationFX extends Application {
         launch(args);
     }
 }
+
 
 class Semaphore {
     int value;
